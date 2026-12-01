@@ -41,6 +41,73 @@
       line-height: 1.5;
     }
 
+    .graded-questions {
+      margin-top: 2.5rem;
+    }
+
+    .graded-questions h2 {
+      margin-bottom: 0.35rem;
+      color: #102a43;
+    }
+
+    .answer {
+      margin: 0.5rem 0 1.25rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #102a43;
+    }
+
+    .bar-chart {
+      display: grid;
+      gap: 0.55rem;
+      margin: 1.25rem 0;
+      padding: 1.25rem;
+      background: #fff;
+      border-radius: 0.5rem;
+      box-shadow: 0 2px 8px rgb(16 42 67 / 10%);
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 9rem minmax(8rem, 1fr) 7rem;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .city-label,
+    .bar-value {
+      font-size: 0.9rem;
+    }
+
+    .bar-value {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 1.25rem;
+      overflow: hidden;
+      background: #e6edf5;
+      border-radius: 0.25rem;
+    }
+
+    .bar {
+      height: 100%;
+      min-width: 0.15rem;
+      background: #2f80ed;
+      border-radius: 0.25rem;
+      transform-origin: left;
+    }
+
+    .bar-row.highest .bar {
+      background: #d97706;
+    }
+
+    .bar-row.highest .city-label,
+    .bar-row.highest .bar-value {
+      font-weight: 800;
+    }
+
     table {
       width: 100%;
       margin-top: 1.5rem;
@@ -100,6 +167,16 @@
       td {
         padding: 0.65rem 0.5rem;
       }
+
+      .bar-row {
+        grid-template-columns: 7.25rem minmax(5rem, 1fr) 6.25rem;
+        gap: 0.45rem;
+      }
+
+      .city-label,
+      .bar-value {
+        font-size: 0.78rem;
+      }
     }
   </style>
 </head>
@@ -111,21 +188,29 @@
       Each city’s median is calculated from the source CSV when the page loads.
     </p>
     <p class="note">
-      <strong>Data rule:</strong> Sales under $10,000 are left out because the data description
+      <strong>Data rule:</strong> Sales under $1,000 are left out because the data description
       identifies them as implausible prices.
     </p>
 
-    <p id="status" role="status">Loading sale data…</p>
-    <table hidden>
-      <caption>Median sale price by city</caption>
-      <thead>
-        <tr>
-          <th scope="col">City</th>
-          <th scope="col">Median sale price</th>
-        </tr>
-      </thead>
-      <tbody id="results"></tbody>
-    </table>
+    <section class="graded-questions" aria-labelledby="graded-questions-title">
+      <h2 id="graded-questions-title">Graded Questions</h2>
+      <p><strong>Question 1:</strong> Which city has the highest median sale price?</p>
+      <p id="answer" class="answer" hidden></p>
+
+      <p id="status" role="status">Loading sale data…</p>
+      <div id="median-chart" class="bar-chart" role="img" aria-label="Median sale price by city" hidden></div>
+
+      <table hidden>
+        <caption>Median sale price of every city, highest to lowest</caption>
+        <thead>
+          <tr>
+            <th scope="col">City</th>
+            <th scope="col">Median sale price</th>
+          </tr>
+        </thead>
+        <tbody id="results"></tbody>
+      </table>
+    </section>
   </main>
 
   <footer>
@@ -134,7 +219,7 @@
   </footer>
 
   <script>
-    const minimumSalePrice = 10000;
+    const minimumSalePrice = 1000;
     const currency = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
@@ -213,19 +298,58 @@
           }
         });
 
+        const medianResults = [...pricesByCity.entries()]
+          .map(([city, prices]) => ({ city, median: median(prices) }))
+          .sort((first, second) =>
+            second.median - first.median || first.city.localeCompare(second.city)
+          );
+
         const results = document.querySelector("#results");
-        [...pricesByCity.entries()]
-          .sort(([firstCity], [secondCity]) => firstCity.localeCompare(secondCity))
-          .forEach(([city, prices]) => {
-            const row = document.createElement("tr");
-            const cityCell = document.createElement("th");
-            cityCell.scope = "row";
-            cityCell.textContent = city;
-            const priceCell = document.createElement("td");
-            priceCell.textContent = currency.format(median(prices));
-            row.append(cityCell, priceCell);
-            results.append(row);
-          });
+        const chart = document.querySelector("#median-chart");
+        const highest = medianResults[0];
+        const chartDescriptions = [];
+
+        medianResults.forEach(({ city, median: medianPrice }, index) => {
+          const row = document.createElement("tr");
+          const cityCell = document.createElement("th");
+          cityCell.scope = "row";
+          cityCell.textContent = city;
+          const priceCell = document.createElement("td");
+          priceCell.textContent = currency.format(medianPrice);
+          row.append(cityCell, priceCell);
+          results.append(row);
+
+          const barRow = document.createElement("div");
+          barRow.className = "bar-row";
+          if (index === 0) {
+            barRow.classList.add("highest");
+          }
+
+          const cityLabel = document.createElement("span");
+          cityLabel.className = "city-label";
+          cityLabel.textContent = city;
+
+          const track = document.createElement("div");
+          track.className = "bar-track";
+          const bar = document.createElement("div");
+          bar.className = "bar";
+          bar.style.width = `${(medianPrice / highest.median) * 100}%`;
+          track.append(bar);
+
+          const valueLabel = document.createElement("span");
+          valueLabel.className = "bar-value";
+          valueLabel.textContent = currency.format(medianPrice);
+
+          barRow.append(cityLabel, track, valueLabel);
+          chart.append(barRow);
+          chartDescriptions.push(`${city}: ${currency.format(medianPrice)}`);
+        });
+
+        const answer = document.querySelector("#answer");
+        answer.textContent = `Answer: ${highest.city} has the highest median sale price at ${currency.format(highest.median)}.`;
+        answer.hidden = false;
+        chart.setAttribute("aria-label", `Median sale price by city, descending: ${chartDescriptions.join("; ")}`);
+        chart.hidden = false;
 
         document.querySelector("table").hidden = false;
         status.textContent = `Showing ${pricesByCity.size} cities from the CSV.`;
