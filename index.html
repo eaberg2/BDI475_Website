@@ -57,6 +57,12 @@
       color: #102a43;
     }
 
+    .chart-title {
+      margin: 0.5rem 0 0.75rem;
+      color: #102a43;
+      font-size: 1.25rem;
+    }
+
     .bar-chart {
       display: grid;
       gap: 0.55rem;
@@ -420,24 +426,13 @@
       <h2 id="graded-questions-title">Graded Questions</h2>
       <p><strong>Question 1:</strong> Which city has the highest median sale price?</p>
       <p id="answer" class="answer" hidden></p>
+      <h3 class="chart-title">Median sale price of every city, highest to lowest</h3>
+      <p id="status" role="status">Loading sale data…</p>
+      <div id="median-chart" class="bar-chart" role="img" aria-label="Median sale price by city" hidden></div>
 
       <p class="question"><strong>Question 2:</strong> Using all rows, which city’s mean sale price is furthest above its median, as a percent of the median?</p>
       <p id="gap-answer" class="answer" hidden></p>
       <p id="gap-explanation" class="gap-explanation" hidden></p>
-
-      <p id="status" role="status">Loading sale data…</p>
-      <div id="median-chart" class="bar-chart" role="img" aria-label="Median sale price by city" hidden></div>
-
-      <table hidden>
-        <caption>Median sale price of every city, highest to lowest</caption>
-        <thead>
-          <tr>
-            <th scope="col">City, State</th>
-            <th scope="col">Median sale price</th>
-          </tr>
-        </thead>
-        <tbody id="results"></tbody>
-      </table>
 
       <figure id="gap-figure" hidden>
         <div class="gap-chart-scroll">
@@ -963,7 +958,6 @@
             second.burden - first.burden || first.campus.localeCompare(second.campus)
           );
 
-        const results = document.querySelector("#results");
         const chart = document.querySelector("#median-chart");
         const highestMedian = medianResults[0].median;
         const highestCities = medianResults
@@ -972,15 +966,6 @@
         const chartDescriptions = [];
 
         medianResults.forEach(({ city, median: medianPrice }) => {
-          const row = document.createElement("tr");
-          const cityCell = document.createElement("th");
-          cityCell.scope = "row";
-          cityCell.textContent = city;
-          const priceCell = document.createElement("td");
-          priceCell.textContent = currency.format(medianPrice);
-          row.append(cityCell, priceCell);
-          results.append(row);
-
           const barRow = document.createElement("div");
           barRow.className = "bar-row";
           if (medianPrice === highestMedian) {
@@ -1014,8 +999,6 @@
         answer.hidden = false;
         chart.setAttribute("aria-label", `Median sale price by city, descending: ${chartDescriptions.join("; ")}`);
         chart.hidden = false;
-
-        document.querySelector("table").hidden = false;
 
         const gapAnswer = document.querySelector("#gap-answer");
         const largestGap = gapResults[0];
@@ -1282,9 +1265,7 @@
         });
         document.querySelector("#tax-table").hidden = false;
 
-        const validSaleCount = [...pricesByCity.values()]
-          .reduce((total, prices) => total + prices.length, 0);
-        status.textContent = `Question 1 uses ${minimumValidPrice.toLocaleString("en-US")}–${maximumValidPrice.toLocaleString("en-US")} dollar prices, inclusive; Question 2 uses all ${rows.length} sales; Question 3 compares all ${rows.length} sales with ${validSaleCount} valid-price sales; Questions 4 and 5 use the valid-price scope. Question 5 includes ${daysResults.reduce((total, result) => total + result.sales, 0)} sales with both listing and contract dates. Question 6 includes ${taxResults.reduce((total, result) => total + result.sales, 0)} qualifying sales.`;
+        status.textContent = "Sale data loaded.";
       } catch (error) {
         status.textContent = "The sale data could not be loaded.";
         status.classList.add("error");
