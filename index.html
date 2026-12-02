@@ -57,6 +57,17 @@
       color: #102a43;
     }
 
+    .answer-list {
+      margin: 1.25rem 0 0;
+      padding-left: 1.25rem;
+      color: #102a43;
+      font-weight: 700;
+    }
+
+    .answer-list li {
+      margin: 0.35rem 0;
+    }
+
     .chart-title {
       margin: 0.5rem 0 0.75rem;
       color: #102a43;
@@ -425,14 +436,14 @@
     <section class="graded-questions" aria-labelledby="graded-questions-title">
       <h2 id="graded-questions-title">Graded Questions</h2>
       <p><strong>Question 1:</strong> Which city has the highest median sale price?</p>
-      <p id="answer" class="answer" hidden></p>
       <h3 class="chart-title">Median sale price of every city, highest to lowest</h3>
       <p id="status" role="status">Loading sale data…</p>
       <div id="median-chart" class="bar-chart" role="img" aria-label="Median sale price by city" hidden></div>
+      <ul class="answer-list" hidden>
+        <li id="answer" class="answer" hidden></li>
+      </ul>
 
       <p class="question"><strong>Question 2:</strong> Using all rows, which city’s mean sale price is furthest above its median, as a percent of the median?</p>
-      <p id="gap-answer" class="answer" hidden></p>
-      <p id="gap-explanation" class="gap-explanation" hidden></p>
 
       <figure id="gap-figure" hidden>
         <div class="gap-chart-scroll">
@@ -455,24 +466,15 @@
           <tbody id="gap-results"></tbody>
         </table>
       </div>
+      <p id="gap-explanation" class="gap-explanation" hidden></p>
+      <ul class="answer-list" hidden>
+        <li id="gap-answer" class="answer" hidden></li>
+      </ul>
 
       <p class="question"><strong>Question 3:</strong> Rank cities by mean sale price using all rows and using only valid prices. Which cities change rank, and by how many positions?</p>
-      <p id="rank-change-summary" class="gap-explanation" hidden></p>
       <p class="gap-explanation">Both rankings are in descending order; rank 1 is highest. A positive rank shift means a city moves up in the valid-price ranking, and a negative shift means it moves down. Tied means share a rank.</p>
 
       <div class="ranking-grid">
-        <table id="all-rows-rank-table" hidden>
-          <caption>Mean sale price by city: all rows</caption>
-          <thead>
-            <tr>
-              <th scope="col">Rank</th>
-              <th scope="col">City, State</th>
-              <th scope="col">Mean</th>
-            </tr>
-          </thead>
-          <tbody id="all-rows-rank-results"></tbody>
-        </table>
-
         <table id="valid-price-rank-table" hidden>
           <caption>Mean sale price by city: $10,000–$5,000,000</caption>
           <thead>
@@ -500,10 +502,11 @@
           <tbody id="rank-change-results"></tbody>
         </table>
       </div>
+      <ul class="answer-list" hidden>
+        <li id="rank-change-summary" class="gap-explanation" hidden></li>
+      </ul>
 
       <p class="question"><strong>Question 4:</strong> For each campus area, what was the percent change in median sale price from 2024 to 2025? Which campus area had the largest increase, and which campus areas had a decrease?</p>
-      <p id="campus-largest-increase" class="answer" hidden></p>
-      <p id="campus-decreases" class="gap-explanation" hidden></p>
 
       <figure id="campus-change-figure" hidden>
         <div class="table-scroll">
@@ -526,10 +529,12 @@
           <tbody id="campus-change-results"></tbody>
         </table>
       </div>
+      <ul class="answer-list" hidden>
+        <li id="campus-largest-increase" class="answer" hidden></li>
+        <li id="campus-decreases" class="answer" hidden></li>
+      </ul>
 
       <p class="question"><strong>Question 5:</strong> For each campus area, what is the median days on market? Which campus area is the slowest (highest median), and which is the fastest (lowest median)?</p>
-      <p id="days-slowest" class="answer" hidden></p>
-      <p id="days-fastest" class="gap-explanation" hidden></p>
       <p class="gap-explanation">Days on market is contract_date minus list_date. Only sales with both dates and a valid price are included; a blank date is not zero.</p>
 
       <figure id="days-figure" hidden>
@@ -550,10 +555,12 @@
           <tbody id="days-results"></tbody>
         </table>
       </div>
+      <ul class="answer-list" hidden>
+        <li id="days-slowest" class="answer" hidden></li>
+        <li id="days-fastest" class="answer" hidden></li>
+      </ul>
 
       <p class="question"><strong>Question 6:</strong> For each campus area, calculate total annual property tax as a percent of total sale price. Use valid-price rows with annual tax greater than zero and less than 10% of sale price. Which campus area has the highest tax burden, and which has the lowest?</p>
-      <p id="tax-highest" class="answer" hidden></p>
-      <p id="tax-lowest" class="gap-explanation" hidden></p>
 
       <figure id="tax-figure" hidden>
         <div id="tax-chart" class="bar-chart" role="img"></div>
@@ -575,6 +582,10 @@
           <tbody id="tax-results"></tbody>
         </table>
       </div>
+      <ul class="answer-list" hidden>
+        <li id="tax-highest" class="answer" hidden></li>
+        <li id="tax-lowest" class="answer" hidden></li>
+      </ul>
     </section>
   </main>
 
@@ -997,6 +1008,7 @@
           ? `Answer: ${highestCities[0]} has the highest median sale price at ${currency.format(highestMedian)}.`
           : `Answer: ${highestCities.join(", ")} are tied for the highest median sale price at ${currency.format(highestMedian)}.`;
         answer.hidden = false;
+        answer.closest("ul").hidden = false;
         chart.setAttribute("aria-label", `Median sale price by city, descending: ${chartDescriptions.join("; ")}`);
         chart.hidden = false;
 
@@ -1009,6 +1021,7 @@
           ? `Answer: ${largestGapCities[0]} has the largest gap: its mean is ${percent.format(largestGap.gap * 100)}% above its median.`
           : `Answer: ${largestGapCities.join(", ")} are tied for the largest gap: their mean sale prices are ${percent.format(largestGap.gap * 100)}% above their medians.`;
         gapAnswer.hidden = false;
+        gapAnswer.closest("ul").hidden = false;
 
         const maximumSale = Math.max(...allPricesByCity.get(largestGap.city));
         const explanation = document.querySelector("#gap-explanation");
@@ -1035,7 +1048,6 @@
         document.querySelector("#gap-table").hidden = false;
         document.querySelector("#gap-figure").hidden = false;
 
-        populateRankingTable("#all-rows-rank-table", "#all-rows-rank-results", allRowsRankings);
         populateRankingTable("#valid-price-rank-table", "#valid-price-rank-results", validPriceRankings);
 
         const validRankByCity = new Map(validPriceRankings.map(({ city, rank }) => [city, rank]));
@@ -1053,9 +1065,12 @@
           );
         const rankChangeSummary = document.querySelector("#rank-change-summary");
         rankChangeSummary.textContent = rankChanges.length
-          ? `${rankChanges.length} of ${allRowsRankings.length} cities change rank between the two scopes.`
-          : "No cities change rank between the two scopes.";
+          ? `Answer: ${rankChanges.length} of ${allRowsRankings.length} cities change rank: ${rankChanges.map(({ city, allRowsRank, validPriceRank, rankShift }) =>
+              `${city} moves ${rankShift > 0 ? "up" : "down"} from rank ${allRowsRank} to rank ${validPriceRank} (${rankShift > 0 ? "+" : ""}${rankShift} position${Math.abs(rankShift) === 1 ? "" : "s"})`
+            ).join("; ")}.`
+          : "Answer: No cities change rank between the two scopes.";
         rankChangeSummary.hidden = false;
+        rankChangeSummary.closest("ul").hidden = false;
 
         const rankChangeBody = document.querySelector("#rank-change-results");
         rankChanges.forEach(({ city, allRowsRank, validPriceRank, rankShift }) => {
@@ -1079,15 +1094,16 @@
           .filter(({ change }) => Math.abs(change - campusLargestChange) < 1e-12)
           .map(({ campus }) => campus);
         const largestIncrease = document.querySelector("#campus-largest-increase");
-        largestIncrease.textContent = `Largest increase: ${campusAreasWithLargestIncrease.join(", ")} (${campusLargestChange > 0 ? "+" : ""}${percent.format(campusLargestChange * 100)}%).`;
+        largestIncrease.textContent = `Answer: Largest increase: ${campusAreasWithLargestIncrease.join(", ")} (${campusLargestChange > 0 ? "+" : ""}${percent.format(campusLargestChange * 100)}%).`;
         largestIncrease.hidden = false;
 
         const decreases = campusResults.filter(({ change }) => change < 0);
         const campusDecreases = document.querySelector("#campus-decreases");
         campusDecreases.textContent = decreases.length
-          ? `Campus areas with a decrease: ${decreases.map(({ campus, change }) => `${campus} (${percent.format(change * 100)}%)`).join("; ")}.`
-          : "No campus areas had a decrease.";
+          ? `Answer: Campus areas with a decrease: ${decreases.map(({ campus, change }) => `${campus} (${percent.format(change * 100)}%)`).join("; ")}.`
+          : "Answer: No campus areas had a decrease.";
         campusDecreases.hidden = false;
+        campusDecreases.closest("ul").hidden = false;
 
         const campusChangeChart = document.querySelector("#campus-change-chart");
         const maximumAbsoluteChange = Math.max(...campusResults.map(({ change }) => Math.abs(change))) || 1;
@@ -1148,11 +1164,12 @@
           .filter(({ median: campusMedian }) => campusMedian === fastestMedian)
           .map(({ campus }) => campus);
         const slowestAnswer = document.querySelector("#days-slowest");
-        slowestAnswer.textContent = `Slowest (highest median): ${slowestCampuses.join(", ")} — ${daysFormat.format(slowestMedian)} days.`;
+        slowestAnswer.textContent = `Answer: Slowest (highest median): ${slowestCampuses.join(", ")} — ${daysFormat.format(slowestMedian)} days.`;
         slowestAnswer.hidden = false;
         const fastestAnswer = document.querySelector("#days-fastest");
-        fastestAnswer.textContent = `Fastest (lowest median): ${fastestCampuses.join(", ")} — ${daysFormat.format(fastestMedian)} days.`;
+        fastestAnswer.textContent = `Answer: Fastest (lowest median): ${fastestCampuses.join(", ")} — ${daysFormat.format(fastestMedian)} days.`;
         fastestAnswer.hidden = false;
+        slowestAnswer.closest("ul").hidden = false;
 
         const daysChart = document.querySelector("#days-chart");
         daysChart.setAttribute("aria-label", `Median days on market by campus area, descending: ${daysResults.map(({ campus, median: campusMedian }) => `${campus}: ${daysFormat.format(campusMedian)} days`).join("; ")}`);
@@ -1209,11 +1226,12 @@
           .filter(({ burden }) => Math.abs(burden - lowestTaxBurden) < 1e-12)
           .map(({ campus }) => campus);
         const highestTaxAnswer = document.querySelector("#tax-highest");
-        highestTaxAnswer.textContent = `Highest tax burden: ${highestTaxAreas.join(", ")} (${percent.format(highestTaxBurden)}%).`;
+        highestTaxAnswer.textContent = `Answer: Highest tax burden: ${highestTaxAreas.join(", ")} (${percent.format(highestTaxBurden)}%).`;
         highestTaxAnswer.hidden = false;
         const lowestTaxAnswer = document.querySelector("#tax-lowest");
-        lowestTaxAnswer.textContent = `Lowest tax burden: ${lowestTaxAreas.join(", ")} (${percent.format(lowestTaxBurden)}%).`;
+        lowestTaxAnswer.textContent = `Answer: Lowest tax burden: ${lowestTaxAreas.join(", ")} (${percent.format(lowestTaxBurden)}%).`;
         lowestTaxAnswer.hidden = false;
+        highestTaxAnswer.closest("ul").hidden = false;
 
         const taxChart = document.querySelector("#tax-chart");
         taxChart.setAttribute("aria-label", `Total annual property tax as a percent of total sale price, by campus area, descending: ${taxResults.map(({ campus, burden }) => `${campus}: ${percent.format(burden)}%`).join("; ")}`);
