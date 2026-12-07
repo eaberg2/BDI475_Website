@@ -50,6 +50,33 @@
       color: #102a43;
     }
 
+    .insights {
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 2px solid #d9e2ec;
+    }
+
+    .insights h2,
+    .insights h3 {
+      color: #102a43;
+    }
+
+    .insights p {
+      max-width: 46rem;
+      line-height: 1.65;
+    }
+
+    .insights-table {
+      min-width: 36rem;
+    }
+
+    .insights-table th:not(:first-child),
+    .insights-table td:not(:first-child) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
     .answer {
       margin: 0.5rem 0 1.25rem;
       font-size: 1.1rem;
@@ -834,6 +861,80 @@
       </figure>
       <p id="distance-answer" class="answer" role="status" hidden></p>
       <p id="distance-explanation" class="gap-explanation" hidden></p>
+    </section>
+
+    <section class="insights" aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+
+      <section aria-labelledby="price-insight-title">
+        <h3 id="price-insight-title">How did I handle impossible prices, and what changed?</h3>
+        <p>
+          Sale prices at both ends of this dataset needed a consistent, stated rule. I used the site's existing
+          inclusive range of $10,000 to $5,000,000 for analyses that use valid prices. This is a practical scope
+          decision, not proof that every excluded sale is false: the data has 40 sales below $10,000 (including
+          four below $1,000 and one at $0) and 31 above $5,000,000, reaching $81,510,000. Applying the rule
+          removes 71 of 35,442 records, about 0.2%. The comparison table shows that the mean falls from $509,380
+          to $500,972, a decrease of $8,408 (1.65%), while the median remains $410,000. That difference makes
+          sense: the extreme low and high values pull an average, but 71 records are too few and too far from the
+          middle to move the median. So the rule noticeably reduces distortion in mean-based comparisons, while
+          this dataset-wide median result does not change. Some expensive homes may be real, which is why I
+          describe the range as the analysis scope instead of labeling every excluded transaction as an error.
+          Applying one cutoff consistently also means the charts and comparisons built on valid prices can be
+          interpreted on the same basis.
+        </p>
+        <div class="table-scroll">
+          <table class="insights-table">
+            <caption>Sale-price summary before and after the $10,000–$5,000,000 rule</caption>
+            <thead>
+              <tr>
+                <th scope="col">Measure</th>
+                <th scope="col">All sales</th>
+                <th scope="col">In-scope sales</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Sales included</th>
+                <td>35,442</td>
+                <td>35,371</td>
+              </tr>
+              <tr>
+                <th scope="row">Mean sale price</th>
+                <td>$509,380</td>
+                <td>$500,972</td>
+              </tr>
+              <tr>
+                <th scope="row">Median sale price</th>
+                <td>$410,000</td>
+                <td>$410,000</td>
+              </tr>
+              <tr>
+                <th scope="row">Sales excluded by rule</th>
+                <td>—</td>
+                <td>71</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="agent-insight-title">
+        <h3 id="agent-insight-title">How was using a coding agent different from a notebook?</h3>
+        <p>
+          Working with a coding agent felt less like opening a blank notebook and more like describing an
+          outcome, then reviewing a working draft. For example, it could connect the CSV parser, the selected
+          city and year controls, and the monthly-sales chart for Question 9 in one pass; Question 10 also needed
+          a non-bar violin plot, so the agent could wire the inputs, filtering, and display together in the page.
+          That was faster than calculating in pandas or SQL, exporting results, and separately building the site
+          controls and graphics. The agent still made a mistake: its first map version depended on Leaflet from a
+          CDN, and that dependency failed to load in the browser. Checking the actual page exposed the blank map,
+          so I replaced it with a self-contained SVG version. A notebook would have been more comfortable for
+          trying alternative thresholds and inspecting intermediate tables, but it would not itself produce this
+          interactive page. I prefer the coding agent for this project because it saves time turning analysis
+          into a usable website; I would still independently check key numbers against the CSV and test the page
+          in a browser. That combination saves time without treating generated code as automatically correct.
+        </p>
+      </section>
     </section>
   </main>
 
