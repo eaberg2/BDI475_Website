@@ -80,3 +80,14 @@ Q9. For a selected city and year, how many sales were recorded in each month, Ja
 Q10. For a selected campus area, maximum budget, and minimum number of bedrooms, what is the median distance to campus (miles_to_campus), and how many sales meet the conditions? Allow visitors to enter any number. Ranges and limits include their end values. This question should also use a dropdown menu to select options. Make the chart unique (not a column or bar chart)"
 - **Agent produced:** Added both questions with CSV-derived city, year, and campus filters. Q9 displays monthly counts and peak-month explanations alongside a clickable SVG map; Q10 applies inclusive budget and bedroom thresholds and presents the distance distribution as a violin plot with its median and qualifying-sale count.
 - **Checked or changed:** Compared the Q9 monthly chart for Madison, WI in 2024 and the Q10 median and count for Purdue with a $300,000 budget and at least 3 bedrooms against the CSV in the browser. Confirmed the map markers respond to selection and zero-match Q10 criteria display correctly. An initial Leaflet CDN dependency failed to resolve in the browser, so it was replaced with the self-contained SVG map; the final page loaded without console errors.
+
+## 2026-12-07: Add Insights section
+
+- **Asked:**
+  > Add a new section to the bottom of the website. Title it "Insights". Answer two questions. Each should be 150-300 words.
+  >
+  > 1. Explain how you handled the price problem and how it changed your analysis results, if it did. Show the effect with numbers, for example a median, a mean, or a ranking before and after your rule, and include at least one chart or table. Recall the issue: some prices are impossible. 40 sales are under $10,000, four are under $1,000 including one at $0, and 31 are over $5,000,000, up to $81,510,000.
+  >
+  > 2. Discuss how using a coding agent to perform the analysis was different from performing the analysis yourself with pandas or SQL in a Jupyter notebook, and which method you prefer. Use specific examples from this project, such as a step that went faster, a mistake the agent made and how you caught it, or something that would have been harder in a notebook. Write this as a college student who wants to maximize his time.
+- **Agent produced:** Added two first-person Insights responses and an accessible table comparing all-row and in-scope sale-price statistics.
+- **Checked or changed:** Recomputed all-row and in-scope counts, means, and medians directly from the CSV. Confirmed the map dependency example against the existing project log.
