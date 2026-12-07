@@ -875,19 +875,63 @@
       overflow-x: auto;
     }
 
-    .days-row.slowest .bar {
-      background: var(--accent);
+    .days-boxplot-scroll {
+      overflow-x: auto;
     }
 
-    .days-row.fastest .bar {
-      background: var(--blue-strong);
+    #days-chart {
+      display: block;
+      width: 100%;
+      min-width: 58rem;
+      height: auto;
     }
 
-    .days-row.slowest .campus-label,
-    .days-row.fastest .campus-label,
-    .days-row.slowest .bar-value,
-    .days-row.fastest .bar-value {
-      font-weight: 800;
+    #days-chart .boxplot-axis,
+    #days-chart .boxplot-tick {
+      stroke: var(--border-strong);
+    }
+
+    #days-chart .boxplot-grid {
+      stroke: var(--border);
+      stroke-dasharray: 2 4;
+    }
+
+    #days-chart .boxplot-whisker,
+    #days-chart .boxplot-cap {
+      stroke: var(--blue-strong);
+      stroke-width: 2;
+    }
+
+    #days-chart .boxplot-box {
+      fill: var(--blue-soft);
+      stroke: var(--blue-strong);
+      stroke-width: 1.5;
+    }
+
+    #days-chart .boxplot-median {
+      stroke: var(--accent);
+      stroke-width: 3;
+    }
+
+    #days-chart .boxplot-outlier {
+      fill: var(--accent);
+      opacity: 0.8;
+    }
+
+    #days-chart text {
+      fill: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+    }
+
+    #days-chart .boxplot-count,
+    #days-chart .boxplot-axis-label {
+      fill: var(--muted);
+      font-size: 12px;
+    }
+
+    #days-chart .boxplot-median-label {
+      font-weight: 700;
     }
 
     .tax-row.highest .bar {
@@ -913,12 +957,6 @@
 
     #campus-change-table {
       min-width: 42rem;
-    }
-
-    #days-table th:not(:first-child),
-    #days-table td:not(:first-child) {
-      text-align: right;
-      font-variant-numeric: tabular-nums;
     }
 
     #tax-table th:not(:first-child),
@@ -1366,23 +1404,12 @@
       <p class="gap-explanation">Days on market is contract_date minus list_date. Only sales with both dates and a valid price are included; a blank date is not zero.</p>
 
       <figure id="days-figure" hidden>
-        <div id="days-chart" class="bar-chart" role="img"></div>
-        <figcaption>Median days on market by campus area, sorted from slowest to fastest.</figcaption>
+        <div class="days-boxplot-scroll">
+          <svg id="days-chart" role="img"></svg>
+        </div>
+        <figcaption>Box spans the 25th to 75th percentiles, with the center line marking the median. Whiskers reach the furthest values within 1.5× the interquartile range; points beyond them are outliers. Campus areas are sorted from slowest to fastest, and n is the number of qualifying sales.</figcaption>
       </figure>
 
-      <div class="table-scroll">
-        <table id="days-table" hidden>
-          <caption>Median days on market by campus area</caption>
-          <thead>
-            <tr>
-              <th scope="col">Campus area</th>
-              <th scope="col">Median days</th>
-              <th scope="col">Sales with both dates</th>
-            </tr>
-          </thead>
-          <tbody id="days-results"></tbody>
-        </table>
-      </div>
       <ul class="answer-list" hidden>
         <li id="days-slowest" class="answer" hidden></li>
         <li id="days-fastest" class="answer" hidden></li>
@@ -2581,7 +2608,33 @@
             if (!days.length) {
               throw new Error(`Campus area ${campus} has no valid-price sales with both listing and contract dates`);
             }
-            return { campus, median: median(days), sales: days.length };
+            const sortedDays = days.slice().sort((first, second) => first - second);
+            const middle = Math.floor(sortedDays.length / 2);
+            const lowerHalf = sortedDays.slice(0, middle);
+            const upperHalf = sortedDays.slice(Math.ceil(sortedDays.length / 2));
+            const firstQuartile = lowerHalf.length ? median(lowerHalf) : sortedDays[0];
+            const thirdQuartile = upperHalf.length
+              ? median(upperHalf)
+              : sortedDays[sortedDays.length - 1];
+            const interquartileRange = thirdQuartile - firstQuartile;
+            const lowerFence = firstQuartile - 1.5 * interquartileRange;
+            const upperFence = thirdQuartile + 1.5 * interquartileRange;
+            const lowerWhisker = sortedDays.find((daysOnMarket) => daysOnMarket >= lowerFence);
+            const upperWhisker = sortedDays.slice().reverse()
+              .find((daysOnMarket) => daysOnMarket <= upperFence);
+            return {
+              campus,
+              median: median(days),
+              sales: days.length,
+              firstQuartile,
+              thirdQuartile,
+              lowerWhisker,
+              upperWhisker,
+              maximumDays: sortedDays[sortedDays.length - 1],
+              outliers: sortedDays.filter((daysOnMarket) =>
+                daysOnMarket < lowerWhisker || daysOnMarket > upperWhisker
+              )
+            };
           })
           .sort((first, second) =>
             second.median - first.median || first.campus.localeCompare(second.campus)
@@ -2805,50 +2858,157 @@
         slowestAnswer.closest("ul").hidden = false;
 
         const daysChart = document.querySelector("#days-chart");
-        daysChart.setAttribute("aria-label", `Median days on market by campus area, descending: ${daysResults.map(({ campus, median: campusMedian }) => `${campus}: ${daysFormat.format(campusMedian)} days`).join("; ")}`);
-        daysResults.forEach(({ campus, median: campusMedian }) => {
-          const row = document.createElement("div");
-          row.className = "days-row";
-          if (campusMedian === slowestMedian) {
-            row.classList.add("slowest");
+        const svgNamespace = "http://www.w3.org/2000/svg";
+        const chartWidth = 1160;
+        const rowHeight = 34;
+        const plotLeft = 320;
+        const plotRight = 1030;
+        const plotTop = 30;
+        const plotBottom = plotTop + rowHeight * daysResults.length;
+        const axisY = plotBottom + 8;
+        const chartHeight = axisY + 48;
+        const maximumDays = Math.max(...daysResults.map(({ maximumDays: maximum }) => maximum));
+        const roughTickStep = maximumDays / 5 || 1;
+        const tickMagnitude = 10 ** Math.floor(Math.log10(roughTickStep));
+        const normalizedTickStep = roughTickStep / tickMagnitude;
+        const tickMultiplier = normalizedTickStep <= 1 ? 1
+          : normalizedTickStep <= 2 ? 2
+            : normalizedTickStep <= 5 ? 5 : 10;
+        const tickStep = tickMultiplier * tickMagnitude;
+        const axisMaximum = Math.ceil(maximumDays / tickStep) * tickStep || tickStep;
+        const plotWidth = plotRight - plotLeft;
+        const xPosition = (value) => plotLeft + (value / axisMaximum) * plotWidth;
+        const addSvgElement = (name, attributes, text) => {
+          const element = document.createElementNS(svgNamespace, name);
+          Object.entries(attributes).forEach(([attribute, value]) => {
+            element.setAttribute(attribute, value);
+          });
+          if (text !== undefined) {
+            element.textContent = text;
           }
-          if (campusMedian === fastestMedian) {
-            row.classList.add("fastest");
-          }
+          daysChart.append(element);
+          return element;
+        };
 
-          const label = document.createElement("span");
-          label.className = "campus-label";
-          label.textContent = campus;
+        daysChart.replaceChildren();
+        daysChart.setAttribute("viewBox", `0 0 ${chartWidth} ${chartHeight}`);
+        daysChart.setAttribute("aria-label", `Box-and-whisker plot of days on market by campus area, sorted from slowest to fastest: ${daysResults.map(({ campus, median: campusMedian, firstQuartile, thirdQuartile, lowerWhisker, upperWhisker, sales, outliers }) => `${campus}: median ${daysFormat.format(campusMedian)} days, first quartile ${daysFormat.format(firstQuartile)}, third quartile ${daysFormat.format(thirdQuartile)}, whiskers ${daysFormat.format(lowerWhisker)} to ${daysFormat.format(upperWhisker)} days, ${sales.toLocaleString("en-US")} qualifying sales, ${outliers.length} outliers`).join("; ")}`);
+        addSvgElement("text", { x: 10, y: 18 }, "Campus area");
+        addSvgElement("text", { x: 280, y: 18, "text-anchor": "end" }, "Qualifying sales");
+        addSvgElement("text", { x: 1048, y: 18 }, "Median");
 
-          const track = document.createElement("div");
-          track.className = "bar-track";
-          const bar = document.createElement("div");
-          bar.className = "bar";
-          bar.style.width = `${(campusMedian / slowestMedian) * 100}%`;
-          track.append(bar);
+        for (let tick = 0; tick <= axisMaximum; tick += tickStep) {
+          const x = xPosition(tick);
+          addSvgElement("line", {
+            x1: x,
+            y1: plotTop,
+            x2: x,
+            y2: plotBottom,
+            class: "boxplot-grid"
+          });
+          addSvgElement("line", {
+            x1: x,
+            y1: axisY,
+            x2: x,
+            y2: axisY + 5,
+            class: "boxplot-tick"
+          });
+          addSvgElement("text", {
+            x,
+            y: axisY + 20,
+            "text-anchor": "middle",
+            class: "boxplot-axis-label"
+          }, daysFormat.format(tick));
+        }
+        addSvgElement("line", {
+          x1: plotLeft,
+          y1: axisY,
+          x2: plotRight,
+          y2: axisY,
+          class: "boxplot-axis"
+        });
+        addSvgElement("text", {
+          x: (plotLeft + plotRight) / 2,
+          y: chartHeight - 5,
+          "text-anchor": "middle",
+          class: "boxplot-axis-label"
+        }, "Days on market");
 
-          const value = document.createElement("span");
-          value.className = "bar-value";
-          value.textContent = `${daysFormat.format(campusMedian)} days`;
-          row.append(label, track, value);
-          daysChart.append(row);
+        daysResults.forEach((result, index) => {
+          const {
+            campus,
+            median: campusMedian,
+            sales,
+            firstQuartile,
+            thirdQuartile,
+            lowerWhisker,
+            upperWhisker,
+            outliers
+          } = result;
+          const y = plotTop + rowHeight * index + rowHeight / 2;
+          const lowerX = xPosition(lowerWhisker);
+          const firstQuartileX = xPosition(firstQuartile);
+          const medianX = xPosition(campusMedian);
+          const thirdQuartileX = xPosition(thirdQuartile);
+          const upperX = xPosition(upperWhisker);
+
+          addSvgElement("text", { x: 10, y: y + 4 }, campus);
+          addSvgElement("text", {
+            x: 280,
+            y: y + 4,
+            "text-anchor": "end",
+            class: "boxplot-count"
+          }, sales.toLocaleString("en-US"));
+          addSvgElement("line", {
+            x1: lowerX,
+            y1: y,
+            x2: upperX,
+            y2: y,
+            class: "boxplot-whisker"
+          });
+          addSvgElement("line", {
+            x1: lowerX,
+            y1: y - 7,
+            x2: lowerX,
+            y2: y + 7,
+            class: "boxplot-cap"
+          });
+          addSvgElement("line", {
+            x1: upperX,
+            y1: y - 7,
+            x2: upperX,
+            y2: y + 7,
+            class: "boxplot-cap"
+          });
+          addSvgElement("rect", {
+            x: firstQuartileX,
+            y: y - 9,
+            width: Math.max(1, thirdQuartileX - firstQuartileX),
+            height: 18,
+            class: "boxplot-box"
+          });
+          addSvgElement("line", {
+            x1: medianX,
+            y1: y - 9,
+            x2: medianX,
+            y2: y + 9,
+            class: "boxplot-median"
+          });
+          outliers.forEach((outlier, outlierIndex) => {
+            addSvgElement("circle", {
+              cx: xPosition(outlier),
+              cy: y + ((outlierIndex % 5) - 2) * 2,
+              r: 2,
+              class: "boxplot-outlier"
+            });
+          });
+          addSvgElement("text", {
+            x: 1048,
+            y: y + 4,
+            class: "boxplot-median-label"
+          }, `${daysFormat.format(campusMedian)} days`);
         });
         document.querySelector("#days-figure").hidden = false;
-
-        const daysResultsBody = document.querySelector("#days-results");
-        daysResults.forEach(({ campus, median: campusMedian, sales }) => {
-          const row = document.createElement("tr");
-          const campusCell = document.createElement("th");
-          campusCell.scope = "row";
-          campusCell.textContent = campus;
-          const medianCell = document.createElement("td");
-          medianCell.textContent = daysFormat.format(campusMedian);
-          const salesCell = document.createElement("td");
-          salesCell.textContent = sales.toLocaleString("en-US");
-          row.append(campusCell, medianCell, salesCell);
-          daysResultsBody.append(row);
-        });
-        document.querySelector("#days-table").hidden = false;
 
         const highestTaxBurden = taxResults[0].burden;
         const lowestTaxBurden = taxResults[taxResults.length - 1].burden;
